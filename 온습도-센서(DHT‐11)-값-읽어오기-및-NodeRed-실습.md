@@ -59,9 +59,49 @@ bash <(curl -sL https://raw.githubusercontent.com/node-red/linux-installers/mast
 입력 후 나오는 질문에 모두 Y를 입력해주자. 설치에는 시간이 좀 걸릴 수도 있다.
 설치가 완료되었다면 라즈베리파이 터미널에 "node-red"를 입력해서 실행시켜주고, 메인PC 브라우저에 "http://라즈베리파이IP:1880"을 입력하여 접속해주자.   
 ![image](https://github.com/user-attachments/assets/2e05dc55-0797-44f5-a160-e6cf082c117a)   
-(처음 설치할 때 설정을 해두었다면 로그인 화면이 먼저 나온다.)
-![image](https://github.com/user-attachments/assets/853653b1-c946-4e2f-bcd2-6deba2b6def2)   
-그리고 우측 상단 메뉴에서 팔레트 관리를 들어가 설치 가능한 팔레트 탭에서 "node-red-contrib-dht-sensor"를 검색해 설치해준다.
-![image](https://github.com/user-attachments/assets/c7b7ce86-7530-4a2d-92a5-9f9e6ced05df)   
-(여기서 설치 에러가 발생한다면 "sudo npm install -g npm" 및 "sudo apt-get install build-essential"을 입력하여 npm 버전 확인 및 node-gyp를 설치해주자.)   
+(처음 설치할 때 설정을 해두었다면 로그인 화면이 먼저 나온다.)   
+
+그 다음 노드들을 다음사진과 같이 배치해주자. 왼쪽부터 각각 inject노드, exec노드, debug노드이다.   
+![image](https://github.com/user-attachments/assets/d7582169-7a77-4d21-95b3-ce3380856e9b)   
+각 노드들의 설정은 다음과 같다. 우선 inject노드는 2초마다 반복되도록 한다.   
+![image](https://github.com/user-attachments/assets/8557b622-caad-4ad8-8778-31d268cc5cb0)   
+다음으로 exec 노드는 { 커맨드: python3, 추가 인수: (자신이 설정한 경로)/(파이썬 파일), 출력: 상관없음 }으로 설정해주자.   
+![image](https://github.com/user-attachments/assets/2619e678-8613-4582-a39b-44d63ef18ec3)   
+마지막으로 debug 노드는 사진과 같이 설정해주자.   
+![image](https://github.com/user-attachments/assets/10c0d00e-e240-42a2-85ae-97c7a7e4a5f3)   
+
+다음은 소스코드다.
+```python
+import time
+import board
+import adafruit_dht
+import json
+
+def read_sensor():
+    try:
+        dhtDevice = adafruit_dht.DHT11(board.D4)
+        temperature_c = dhtDevice.temperature
+        temperature_f = temperature_c * (9 / 5) + 32
+        humidity = dhtDevice.humidity
+        
+        return json.dumps({
+            "temperature_c": round(temperature_c, 1),
+            "temperature_f": round(temperature_f, 1),
+            "humidity": humidity
+        })
+    except RuntimeError as error:
+        return json.dumps({"error": str(error)})
+    except Exception as error:
+        return json.dumps({"error": f"Unexpected error: {str(error)}"})
+    finally:
+        dhtDevice.exit()
+
+print(read_sensor())
+```
+(이 코드를 짜주신 김선영 학생께 감사드립니다.)   
+
+이 코드를 실행시킬 파이썬 코드에 입력후 저장해준 다음, 터미널에서 node-red를 실행하면 다음과 같은 실행결과를 얻을 수 있다.   
+![image](https://github.com/user-attachments/assets/800406b0-0dae-4f3d-870a-7cbb2b507c0e)   
+![image](https://github.com/user-attachments/assets/675f0fa7-3045-478a-8cdc-95c513a544ec)   
+터미널과 node-red의 디버그창에 잘 뜨는 것을 알 수 있다.
 
